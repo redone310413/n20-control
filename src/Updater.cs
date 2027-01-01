@@ -1,13 +1,11 @@
 using System;
-using System.Collections;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
-using System.Web.Script.Serialization;
+using System.Text.RegularExpressions;
 
 namespace N20Control
 {
@@ -15,21 +13,22 @@ namespace N20Control
 
     /// <summary>
     /// Updates from the project's GitHub releases. The new exe replaces the old one only if its SHA-256 matches
-    /// the one GitHub lists for it. The running program keeps going; the new one starts next time.
+    /// the one published next to it. It reads the ordinary release pages: GitHub's API allows only 60 requests an hour
+    /// per address, which people behind a shared one use up together. The running program keeps going; the new one starts next time.
     /// </summary>
     sealed class Updater
     {
         public static readonly string Repo = Assembly.GetExecutingAssembly().GetCustomAttributes<AssemblyMetadataAttribute>().First(a => a.Key == "GitHubRepo").Value;
         static readonly HttpClient http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
-        readonly string api, downloads, exe;
+        readonly string releases, exe;
         readonly Version current;
 
         public UpdateState State { get; private set; }
         public string NewVersion { get; private set; }
         public event Action Changed;
 
-        public Updater() : this($"https://api.github.com/repos/{Repo}/releases/latest", $"https://github.com/{Repo}/releases/download/", Setup.Real.Exe, Setup.Version) { }
-        public Updater(string api, string downloads, string exe, Version current) { this.api = api; this.downloads = downloads; this.exe = exe; this.current = current; }
+        public Updater() : this($"https://github.com/{Repo}/releases", Setup.Real.Exe, Setup.Version) { }
+        public Updater(string releases, string exe, Version current) { this.releases = releases; this.exe = exe; this.current = current; }
 
         static Updater() => http.DefaultRequestHeaders.Add("User-Agent", "N20Control");
 
@@ -42,24 +41,22 @@ namespace N20Control
             try
             {
                 Set(UpdateState.Checking);
-                string json;
-                using (var r = await http.GetAsync(api))
-                {
-                    if (r.StatusCode == System.Net.HttpStatusCode.NotFound) { Set(UpdateState.NoReleases); return; }
-                    r.EnsureSuccessStatusCode();
-                    json = await r.Content.ReadAsStringAsync();
-                }
-                var rel = (Dictionary<string, object>)new JavaScriptSerializer { MaxJsonLength = 8 << 20 }.DeserializeObject(json);
-                var latest = new Version(((string)rel["tag_name"]).TrimStart('v'));
+                string page;
+                // ".../releases/latest" leads to ".../releases/tag/v1.2.3", or to the plain list if there is no release.
+                using (var ask = new HttpRequestMessage(HttpMethod.Head, releases + "/latest"))
+                using (var r = await http.SendAsync(ask)) { r.EnsureSuccessStatusCode(); page = r.RequestMessage.RequestUri.AbsolutePath; }
+                if (page.EndsWith("/releases")) { Set(UpdateState.NoReleases); return; }
+                var tag = Regex.Match(page, @"/releases/tag/v(\d+\.\d+\.\d+)$");
+                if (!tag.Success) throw new InvalidDataException("Unexpected release");
+                var latest = new Version(tag.Groups[1].Value);
                 if (latest <= new Version(current.Major, current.Minor, current.Build)) { Set(UpdateState.Latest); return; }
-                var asset = ((IEnumerable)rel["assets"]).Cast<Dictionary<string, object>>().First(a => (string)a["name"] == "N20Control.exe");
-                string url = (string)asset["browser_download_url"], digest = asset.TryGetValue("digest", out var d) ? d as string : null;
-                if (!url.StartsWith(downloads, StringComparison.OrdinalIgnoreCase) || digest == null || !digest.StartsWith("sha256:")) throw new InvalidDataException("Unexpected release");
 
                 Set(UpdateState.Downloading);
-                var bytes = await http.GetByteArrayAsync(url);
+                string file = $"{releases}/download/v{latest}/N20Control.exe";
+                string hash = (await http.GetStringAsync(file + ".sha256")).Trim();
+                var bytes = await http.GetByteArrayAsync(file);
                 using (var sha = SHA256.Create())
-                    if (!BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").Equals(digest.Substring(7), StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Download is damaged");
+                    if (!BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").Equals(hash, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Download is damaged");
                 File.WriteAllBytes(temp, bytes);
                 // Windows lets a running program be renamed, just not overwritten.
                 File.Delete(exe + ".old");

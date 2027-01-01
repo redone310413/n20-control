@@ -217,8 +217,8 @@ namespace N20Control
             string dir = Path.Combine(Path.GetTempPath(), "N20Control-update-" + Guid.NewGuid().ToString("N")), exe = Path.Combine(dir, "N20Control.exe"), host = "http://localhost:47820/";
             Directory.CreateDirectory(dir);
             byte[] fresh = { 1, 2, 3, 4 };
-            string good; using (var sha = System.Security.Cryptography.SHA256.Create()) good = "sha256:" + Hex(sha.ComputeHash(fresh));
-            string tag = "v2.0.0", digest = good, from = host + "dl/"; bool none = false;
+            string good; using (var sha = System.Security.Cryptography.SHA256.Create()) good = Hex(sha.ComputeHash(fresh));
+            string tag = "v2.0.0", digest = good; bool none = false;
             using (var web = new System.Net.HttpListener())
             {
                 web.Prefixes.Add(host); web.Start();
@@ -228,27 +228,29 @@ namespace N20Control
                     {
                         System.Net.HttpListenerContext c;
                         try { c = await web.GetContextAsync(); } catch { return; }
-                        var body = c.Request.Url.AbsolutePath == "/latest" ? System.Text.Encoding.UTF8.GetBytes($"{{\"tag_name\":\"{tag}\",\"assets\":[{{\"name\":\"N20Control.exe\",\"browser_download_url\":\"{from}x\",\"digest\":\"{digest}\"}}]}}") : fresh;
-                        if (none) c.Response.StatusCode = 404;
-                        c.Response.Close(body, false);
+                        string path = c.Request.Url.AbsolutePath;
+                        if (path == "/releases/latest") c.Response.Redirect(host + (none ? "releases" : "releases/tag/" + tag));
+                        bool isFile = path == $"/releases/download/{tag}/N20Control.exe";
+                        c.Response.Close(c.Request.HttpMethod == "HEAD" ? new byte[0] : path.EndsWith(".sha256") ? System.Text.Encoding.ASCII.GetBytes(digest + "\r\n") : isFile ? fresh : new byte[0], false);
                     }
                 });
-                async Task<Updater> Go() { File.WriteAllBytes(exe, new byte[] { 9 }); var u = new Updater(host + "latest", host + "dl/", exe, new Version(1, 1, 0, 0)); await u.Check(); return u; }
+                async Task<Updater> Go() { File.WriteAllBytes(exe, new byte[] { 9 }); var u = new Updater(host + "releases", exe, new Version(1, 1, 0, 0)); await u.Check(); return u; }
                 bool Untouched() => File.ReadAllBytes(exe).Length == 1 && !File.Exists(exe + ".new");
                 var a = await Go();
                 check("update is installed", a.State == UpdateState.Ready && a.NewVersion == "2.0.0" && File.ReadAllBytes(exe).SequenceEqual(fresh));
                 a.CleanUp();
                 check("old version is cleaned up", !File.Exists(exe + ".old"));
-                digest = "sha256:" + new string('0', 64); check("damaged update is refused", (await Go()).State == UpdateState.Failed && Untouched());
-                digest = good; from = "http://localhost:47820/elsewhere/"; check("update from elsewhere is refused", (await Go()).State == UpdateState.Failed && Untouched());
-                from = host + "dl/"; tag = "v1.1.0"; check("same version is left alone", (await Go()).State == UpdateState.Latest && Untouched());
+                digest = new string('0', 64); check("damaged update is refused", (await Go()).State == UpdateState.Failed && Untouched());
+                digest = ""; check("update without a fingerprint is refused", (await Go()).State == UpdateState.Failed && Untouched());
+                digest = good; tag = "v9/../x"; check("odd release name is refused", (await Go()).State == UpdateState.Failed && Untouched());
+                tag = "v1.1.0"; check("same version is left alone", (await Go()).State == UpdateState.Latest && Untouched());
                 tag = "v1.0.9"; check("older version is left alone", (await Go()).State == UpdateState.Latest && Untouched());
                 none = true; check("no releases yet", (await Go()).State == UpdateState.NoReleases && Untouched());
             }
             check("offline is handled", await Offline(exe));
             Directory.Delete(dir, true);
         }
-        static async Task<bool> Offline(string exe) { var u = new Updater("http://localhost:47821/", "http://localhost:47821/", exe, new Version(1, 0, 0)); await u.Check(); return u.State == UpdateState.Failed; }
+        static async Task<bool> Offline(string exe) { var u = new Updater("http://localhost:47821", exe, new Version(1, 0, 0)); await u.Check(); return u.State == UpdateState.Failed; }
 
         /// <summary>A real install and uninstall, under another name and in a temporary folder.</summary>
         static async Task Install(Action<string, bool> check)
