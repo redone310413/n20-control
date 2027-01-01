@@ -1,0 +1,72 @@
+<Window x:Class="N20Control.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:N20Control"
+        Title="N20 Control" Width="880" Height="660" MinWidth="740" MinHeight="500" Background="{DynamicResource Glass}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13.5"
+        WindowStyle="None" WindowStartupLocation="CenterScreen" UseLayoutRounding="True" StateChanged="OnState">
+  <WindowChrome.WindowChrome><WindowChrome CaptionHeight="46" ResizeBorderThickness="6" GlassFrameThickness="-1" CornerRadius="0" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
+  <Grid x:Name="Root" TextBlock.Foreground="{DynamicResource Text}">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Border Background="{DynamicResource GlassSide}" BorderBrush="{DynamicResource Hair}" BorderThickness="0,0,1,0"><DockPanel LastChildFill="False">
+      <StackPanel x:Name="Lights" DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Left" Margin="12,11,0,11" WindowChrome.IsHitTestVisibleInChrome="True">
+        <Button Style="{StaticResource Light}" Background="#FF5F57" Tag="{x:Static local:Icons.Close}" ToolTip="Close" AutomationProperties.Name="Close" Click="CloseClick"/>
+        <Button Style="{StaticResource Light}" Background="#FEBC2E" Tag="{x:Static local:Icons.Minimize}" ToolTip="Minimize" AutomationProperties.Name="Minimize" Click="MinimizeClick"/>
+        <Button Style="{StaticResource Light}" Background="#28C840" Tag="{x:Static local:Icons.Zoom}" ToolTip="Zoom" AutomationProperties.Name="Zoom" Click="ZoomClick"/>
+      </StackPanel>
+      <StackPanel x:Name="Nav" DockPanel.Dock="Top" Margin="10,6">
+        <RadioButton Style="{StaticResource Nav}" GroupName="nav" AutomationProperties.Name="Noise control" Tag="0" IsChecked="True" Checked="NavChecked"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7F6;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center"/><TextBlock Text="Noise control"/></StackPanel></RadioButton>
+        <RadioButton Style="{StaticResource Nav}" GroupName="nav" AutomationProperties.Name="Equalizer" Tag="1" Checked="NavChecked"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE9E9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center"/><TextBlock Text="Equalizer"/></StackPanel></RadioButton>
+        <RadioButton Style="{StaticResource Nav}" GroupName="nav" AutomationProperties.Name="Touch controls" Tag="2" Checked="NavChecked"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE815;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center"/><TextBlock Text="Touch controls"/></StackPanel></RadioButton>
+        <RadioButton Style="{StaticResource Nav}" GroupName="nav" AutomationProperties.Name="Find headset" Tag="3" Checked="NavChecked"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center"/><TextBlock Text="Find headset"/></StackPanel></RadioButton>
+        <RadioButton Style="{StaticResource Nav}" GroupName="nav" AutomationProperties.Name="Earbud settings" Tag="4" Checked="NavChecked"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE702;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center"/><TextBlock Text="Earbud settings"/></StackPanel></RadioButton>
+        <RadioButton Style="{StaticResource Nav}" GroupName="nav" AutomationProperties.Name="App preferences" Tag="5" Checked="NavChecked"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Width="26" VerticalAlignment="Center"/><TextBlock Text="App preferences"/></StackPanel></RadioButton>
+      </StackPanel>
+      <StackPanel DockPanel.Dock="Bottom" Margin="20,0,16,16"><TextBlock Text="MeloBuds N20" Style="{StaticResource H2}"/><TextBlock x:Name="StateText" Style="{StaticResource Note}"/><TextBlock x:Name="VersionText" Style="{StaticResource Note}"/></StackPanel>
+    </DockPanel></Border>
+    <DockPanel Grid.Column="1" Margin="0,30,0,0">
+      <Border x:Name="Banner" DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="24,10,24,0">
+        <DockPanel><Button x:Name="RetryButton" DockPanel.Dock="Right" Content="Try again" Margin="16,0,0,0" VerticalAlignment="Center" Click="RetryClick"/>
+          <StackPanel><TextBlock x:Name="BannerTitle" Style="{StaticResource H2}"/><TextBlock x:Name="BannerText" Style="{StaticResource Note}"/></StackPanel></DockPanel></Border>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><Grid x:Name="Pages" Margin="24,12,24,16">
+
+        <StackPanel>
+          <TextBlock Style="{StaticResource H1}" Text="Noise control"/>
+          <Border Style="{StaticResource Card}"><UniformGrid x:Name="BatteryRow" Rows="1"/></Border>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <UniformGrid Columns="3" x:Name="ModeRow"/>
+            <Border Style="{StaticResource Divider}"/>
+            <UniformGrid Rows="1" x:Name="SceneRow"/>
+            <TextBlock x:Name="SceneNote" Style="{StaticResource Note}" Margin="3,10,3,0" TextAlignment="Center"/>
+            <DockPanel Margin="0,14,0,0"><TextBlock x:Name="StrengthNote" DockPanel.Dock="Right" Style="{StaticResource Note}" Margin="0,0,3,6"/><TextBlock Style="{StaticResource Head}" Text="Strength"/></DockPanel>
+            <Border Style="{StaticResource SegBox}" Margin="3,0"><UniformGrid Rows="1" x:Name="StrengthRow"/></Border></StackPanel></Border>
+        </StackPanel>
+
+        <StackPanel Visibility="Collapsed">
+          <TextBlock Style="{StaticResource H1}" Text="Equalizer"/>
+          <Border Style="{StaticResource Card}"><StackPanel><TextBlock Style="{StaticResource Head}" Text="Presets" Margin="3,0,3,4"/><UniformGrid Rows="1" x:Name="PresetRow"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel><DockPanel Margin="3,0"><Button x:Name="FlatButton" DockPanel.Dock="Right" Content="Reset to flat" Click="FlatClick" VerticalAlignment="Center"/><StackPanel VerticalAlignment="Center"><TextBlock Style="{StaticResource Head}" Text="Custom" Margin="0"/><TextBlock x:Name="EqNote" Style="{StaticResource Note}"/></StackPanel></DockPanel>
+            <UniformGrid x:Name="EqRow" Columns="10" Margin="0,16,0,0" Height="260"/></StackPanel></Border>
+        </StackPanel>
+
+        <StackPanel Visibility="Collapsed">
+          <TextBlock Style="{StaticResource H1}" Text="Touch controls"/>
+          <Border Style="{StaticResource Card}"><Grid x:Name="KeyGrid"><Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions></Grid></Border>
+          <TextBlock Style="{StaticResource Note}" Margin="16,2,16,0" Text="During a call, a double touch answers or hangs up. That can't be changed."/>
+        </StackPanel>
+
+        <StackPanel Visibility="Collapsed">
+          <TextBlock Style="{StaticResource H1}" Text="Find headset"/>
+          <Border Style="{StaticResource Card}"><StackPanel Margin="3,0"><TextBlock Style="{StaticResource H2}" Text="Play a sound"/>
+            <TextBlock Style="{StaticResource Note}" Text="Plays a loud beep through the earbuds until you stop it. Take them out of your ears first."/>
+            <Border Style="{StaticResource SegBox}" Margin="0,14,0,0"><UniformGrid Rows="1" x:Name="SideRow"/></Border>
+            <Button x:Name="FindButton" Content="Play sound" Margin="0,10,0,0" Padding="14,10" FontWeight="SemiBold" Background="{DynamicResource Accent}" Foreground="{DynamicResource OnAccent}" Click="FindClick"/>
+            <TextBlock x:Name="FindNote" Style="{StaticResource Note}" Margin="0,10,0,0" TextAlignment="Center"/></StackPanel></Border>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <DockPanel Margin="3,0"><Button x:Name="MapButton" DockPanel.Dock="Right" Content="Open in map" VerticalAlignment="Center" Click="MapClick"/><StackPanel><TextBlock Style="{StaticResource Note}" Text="Last connected to this computer" Margin="0"/><TextBlock x:Name="SeenText" FontSize="17" FontWeight="SemiBold" Margin="0,3,0,0"/><TextBlock x:Name="PlaceText" Style="{StaticResource Note}"/></StackPanel></DockPanel>
+            <Border Style="{StaticResource Divider}"/>
+            <DockPanel Margin="3,0"><CheckBox x:Name="PlaceToggle" DockPanel.Dock="Right" AutomationProperties.Name="Remember the place" Click="PlaceClick"/><StackPanel Margin="0,0,20,0"><TextBlock Style="{StaticResource H2}" Text="Remember the place"/><TextBlock Style="{StaticResource Note}" Text="Saves where this computer was when the earbuds were last connected. Kept only on this computer."/></StackPanel></DockPanel></StackPanel></Border>
+        </StackPanel>
+
+        <StackPanel Visibility="Collapsed"><TextBlock Style="{StaticResource H1}" Text="Earbud settings" Margin="0,0,0,8"/><StackPanel x:Name="SettingsList"/></StackPanel>
+        <StackPanel Visibility="Collapsed"><TextBlock Style="{StaticResource H1}" Text="App preferences" Margin="0,0,0,8"/><StackPanel x:Name="PrefsList"/></StackPanel>
+      </Grid></ScrollViewer>
+    </DockPanel>
+  </Grid>
+</Window>
